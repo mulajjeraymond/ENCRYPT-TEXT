@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Encryption</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --glass: rgba(255, 255, 255, 0.05);
+            --text: #f8fafc;
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin-bottom: 25px;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        textarea, input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            color: white;
+            font-family: inherit;
+            margin-bottom: 15px;
+            resize: none;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .grid-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: rgba(99, 102, 241, 0.1); }
+
+        .btn-danger { background: #ef4444; color: white; grid-column: span 2; }
+
+        #qrcode {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 20px auto;
+            width: fit-content;
+            display: none; /* Hidden until generated */
+        }
+
+        #qrcode.active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        /* Mobile specific tweaks */
+        @media (max-width: 400px) {
+            .container { padding: 20px; }
+            .grid-btns { grid-template-columns: 1fr; }
+            .btn-danger { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>CipherX Secure</h2>
+
+    <label>Message / Encrypted Text</label>
+    <textarea id="message" rows="3" placeholder="Enter text here..."></textarea>
+
+    <label>Secret Key</label>
+    <input type="password" id="key" placeholder="Keep it secret...">
+
+    <label>File Upload</label>
+    <input type="file" id="fileInput">
+
+    <div class="grid-btns">
+        <button class="btn-primary" onclick="encryptText()">Encrypt Text</button>
+        <button class="btn-outline" onclick="decryptText()">Decrypt Text</button>
+        <button class="btn-primary" onclick="encryptFile()">Encrypt File</button>
+        <button class="btn-outline" onclick="generateQR()">Generate QR</button>
+        <button class="btn-primary" style="grid-column: span 2;" onclick="shareText()">Share Result</button>
+        <button class="btn-danger" onclick="clearAll()">Clear All Data</button>
+    </div>
+
+    <label>Output Result</label>
+    <textarea id="result" rows="3" readonly placeholder="Output will appear here..."></textarea>
+
+    <div id="qrcode"></div>
+</div>
+
+<script>
+    const keyInput = () => document.getElementById("key").value;
+    const msgArea = document.getElementById("message");
+    const resArea = document.getElementById("result");
+    const qrDiv = document.getElementById("qrcode");
+
+    function encryptText() {
+        if(!keyInput()) return alert("Enter a Secret Key!");
+        resArea.value = CryptoJS.AES.encrypt(msgArea.value, keyInput()).toString();
+    }
+
+    function decryptText() {
+        try {
+            let bytes = CryptoJS.AES.decrypt(msgArea.value, keyInput());
+            let original = bytes.toString(CryptoJS.enc.Utf8);
+            if (!original) throw new Error();
+            resArea.value = original;
+        } catch(e) {
+            alert("Invalid Key or Encrypted Text");
+        }
+    }
+
+    function encryptFile() {
+        let file = document.getElementById("fileInput").files[0];
+        if (!file || !keyInput()) return alert("Select a file and enter a key");
+
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            let encrypted = CryptoJS.AES.encrypt(e.target.result, keyInput()).toString();
+            downloadFile(encrypted, file.name + ".enc");
+        };
+        reader.readAsText(file);
+    }
+
+    function downloadFile(data, filename) {
+        let blob = new Blob([data], { type: "text/plain" });
+        let link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+    }
+
+    function generateQR() {
+        let content = resArea.value || msgArea.value;
+        if(!content) return alert("Nothing to generate!");
+        
+        qrDiv.innerHTML = "";
+        qrDiv.classList.add('active');
+        new QRCode(qrDiv, {
+            text: content,
+            width: 180,
+            height: 180,
+            colorDark : "#000000",
+            colorLight : "#ffffff"
+        });
+    }
+
+    function shareText() {
+        let text = resArea.value || msgArea.value;
+        if (!text) return alert("Nothing to share");
+        if (navigator.share) {
+            navigator.share({ title: 'Secure Message', text: text });
+        } else {
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+        }
+    }
+
+    function clearAll() {
+        msgArea.value = "";
+        resArea.value = "";
+        document.getElementById("key").value = "";
+        document.getElementById("fileInput").value = "";
+        qrDiv.innerHTML = "";
+        qrDiv.classList.remove('active');
+    }
+</script>
+
+</body>
+</html>
